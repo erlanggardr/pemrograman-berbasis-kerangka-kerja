@@ -4,3 +4,6 @@
 [submodule "pertemuan-15/tiketin"]
 	path = pertemuan-15/tiketin
 	url = https://github.com/notdoppi/QUIS-PBKK-C.git
+[submodule "eas/aether-inventory"]
+	path = eas/aether-inventory
+	url = https://github.com/kemasathariq/AETHER-Desktop-PBKK.git
