@@ -1,0 +1,78 @@
+<article>
+  <h1>Pertemuan 15 – Aplikasi Pemesanan dan Pengelolaan Tiket Tiketin</h1>
+  <p><strong>Erlangga Rizqi Dwi Raswanto</strong> · 5025241179<br>Pemrograman Berbasis Kerangka Kerja · Kelas C · 2026</p>
+  <p><strong>Proyek kelompok</strong> bersama Dwinanda Rakhish Baley (5025241198) dan Mirza Rifai Dhiaurrahman (5025241205).</p>
+
+  <h2>Pengembangan dari pertemuan 14</h2>
+  <p>Setelah membuat halaman depan, kelompok kami melanjutkan Tiketin menjadi aplikasi pemesanan tiket berbasis CodeIgniter 4 dan MySQL/MariaDB. Pengunjung dapat menemukan acara, sedangkan pengguna yang masuk dapat memesan tiket dan melihat hasil pemesanannya.</p>
+
+  <h2>Alur pemesanan</h2>
+  <ol>
+    <li>Pelanggan masuk, membuka detail acara, lalu memilih kategori dan jumlah tiket.</li>
+    <li>Saat pemesanan dibuat, sistem menahan kuota selama batas waktu pembayaran. Kuota dikembalikan jika pemesanan kedaluwarsa atau dibatalkan.</li>
+    <li>Dalam demo kelompok, pembayaran disimulasikan. Setelah pembayaran terverifikasi, sistem menerbitkan e-ticket berisi kode QR yang dapat diunduh sebagai PDF.</li>
+    <li>Petugas memindai kode QR saat acara. Sistem mencatat check-in dan memeriksa apakah tiket sudah pernah digunakan.</li>
+  </ol>
+
+  <h2>Portal pengelola</h2>
+  <ul>
+    <li><strong>Super Admin</strong> mengelola pengguna dan kategori acara serta memantau data aplikasi.</li>
+    <li><strong>Event Organizer</strong> mengelola acara, jenis tiket, pesanan, dan pembayaran untuk acara yang ditangani.</li>
+    <li><strong>Ticket Officer</strong> memvalidasi tiket saat check-in.</li>
+  </ul>
+
+  <h2>Data dan status pemesanan</h2>
+  <p>Data acara, kategori tiket, pemesanan, pembayaran, e-ticket, dan check-in disimpan secara terpisah. Ketika pesanan dibuat, kuota tersedia berkurang karena tiket ditahan sementara. Jika pembayaran terverifikasi, tiket yang ditahan berubah status menjadi terjual dan aplikasi menerbitkan e-ticket. Jika pesanan kedaluwarsa, kuota kembali tersedia. Pencatatan ini membantu pengelola membedakan tiket tersedia, tiket yang masih ditahan, dan tiket yang sudah terjual.</p>
+
+  <h2>Pemeriksaan yang didokumentasikan kelompok</h2>
+  <table>
+    <thead><tr><th scope="col">Skenario</th><th scope="col">Hal yang diperiksa</th></tr></thead>
+    <tbody>
+      <tr><td>Pesan, bayar, dan check-in</td><td>Stok ditahan saat pemesanan, pembayaran terverifikasi menerbitkan e-ticket, dan pemindaian ulang ditolak.</td></tr>
+      <tr><td>Pesanan kedaluwarsa</td><td>Status pesanan berubah dan tiket yang ditahan dikembalikan ke kuota tersedia.</td></tr>
+      <tr><td>Pesanan melebihi kuota</td><td>Sistem menolak jumlah tiket yang melampaui kuota atau batas transaksi.</td></tr>
+      <tr><td>Ekspor laporan</td><td>Modul laporan menghasilkan berkas PDF dan Excel.</td></tr>
+    </tbody>
+  </table>
+  <p><a href="https://github.com/notdoppi/QUIS-PBKK-C/blob/215b43cb3b452ee3b324537e275b84cf2852ffcf/README.md">README kelompok</a> mencatat empat pengujian otomatis dengan 30 asersi. Skenarionya dapat dilihat di <a href="https://github.com/notdoppi/QUIS-PBKK-C/blob/215b43cb3b452ee3b324537e275b84cf2852ffcf/tests/feature/TiketinCoreTest.php">berkas pengujian fitur</a>.</p>
+
+  <h2>Cara menjalankan versi lokal</h2>
+  <p>Pasang dependensi melalui <code>composer install</code>, siapkan basis data <code>tiketin</code>, dan isi konfigurasi basis data di <code>.env</code>. README menyediakan petunjuk pemuatan data contoh. Jalankan <code>php spark serve --port=8080</code>, lalu buka aplikasi di komputer lokal.</p>
+  <h2>Penjelasan kode aplikasi</h2>
+
+  <h3>1. Membuat pesanan dan menahan stok</h3>
+  <p>Ketika pelanggan mengirim pesanan, <code>BookingController</code> meneruskan data ke <code>BookingService::createBooking()</code>. Service berjalan dalam transaksi database dan membaca kategori tiket dengan <code>FOR UPDATE</code>. Kunci baris mencegah dua transaksi memakai sisa kuota yang sama pada saat bersamaan. Service juga memeriksa kecocokan kategori dengan acara, status penjualan, dan batas jumlah tiket per transaksi sebelum menahan stok.</p>
+  <pre><code>$available = (int) $ticket[&#39;quota&#39;] - (int) $ticket[&#39;reserved_qty&#39;] - (int) $ticket[&#39;sold_qty&#39;];
+                if ($qty &gt; $available) {
+                    throw new RuntimeException(&quot;Stok tiket &#39;{$ticket[&#39;ticket_name&#39;]}&#39; tidak mencukupi (tersisa {$available}).&quot;);
+                }
+
+                // Reserve stock atomically
+                $this-&gt;db-&gt;query(
+                    &#39;UPDATE ticket_categories SET reserved_qty = reserved_qty + ?, updated_at = ? WHERE id = ?&#39;,
+                    [$qty, $now, $catId]
+                );</code></pre>
+  <p>Kuota tersedia dihitung dari kuota total dikurangi tiket yang sedang ditahan dan tiket yang sudah terjual. Jika jumlah yang diminta terlalu besar, pesanan ditolak. Jika kuota cukup, jumlah tersebut ditambahkan ke <code>reserved_qty</code>. Ketika pesanan kedaluwarsa atau dibatalkan, <code>releaseBooking()</code> melepaskan jumlah yang ditahan.</p>
+
+  <h3>2. Memproses simulasi pembayaran dan menerbitkan tiket</h3>
+  <p><code>PaymentController::simulateGatewayCallback()</code> mengambil transaksi berdasarkan ID pembayaran dan melakukan pemeriksaan akses. Controller membuat payload simulasi yang berisi referensi pembayaran, status, nominal, dan waktu pembayaran. Potongan berikut meneruskan payload ke alur webhook yang sama dengan pemrosesan callback aplikasi.</p>
+  <pre><code>$signature = $service-&gt;generateSignature($payload);
+
+        $result = $service-&gt;handleWebhook($payload, $signature);</code></pre>
+  <p><code>PaymentService</code> memeriksa tanda tangan callback dan mencegah pemrosesan berulang untuk kejadian yang sama. Jika pembayaran berhasil, service memperbarui status pembayaran dan pesanan serta memindahkan kuota dari <code>reserved_qty</code> ke <code>sold_qty</code>. Setelah itu, <code>TicketService</code> menerbitkan e-ticket yang dapat dilihat pelanggan. Tahap ini mendemonstrasikan pembayaran simulasi dari repositori kelompok.</p>
+
+  <h3>3. Memvalidasi e-ticket di lokasi acara</h3>
+  <pre><code>$result = (new TicketService())-&gt;validateAndCheckIn(
+                $code,
+                $this-&gt;currentUserId(),
+                $this-&gt;currentRole(),
+                $eventId
+            );</code></pre>
+  <p><code>ValidationController::verify()</code> membaca kode tiket dan ID acara dari form atau data JSON. Controller meneruskan data bersama identitas dan peran petugas ke <code>TicketService::validateAndCheckIn()</code>. Service memeriksa tiket dan mencatat check-in. Jika tiket sudah digunakan, percobaan berikutnya ditolak. Hasil validasi dikembalikan sebagai JSON untuk antarmuka pemindai atau sebagai pesan saat pengguna kembali ke halaman sebelumnya.</p>
+  <h2>Dokumentasi</h2>
+  <p>Tangkapan layar berikut menunjukkan ringkasan alur dan akses ke portal pengelola dari beranda.</p>
+  <figure><img src="https://raw.githubusercontent.com/notdoppi/QUIS-PBKK-C/215b43cb3b452ee3b324537e275b84cf2852ffcf/gambar/Screenshot%202026-12-09%20171614.png" alt="Ringkasan cara pesan dan tautan portal pengelola di halaman Tiketin" style="max-width:100%;height:auto"><figcaption>Ringkasan alur pelanggan dan akses portal pengelola.</figcaption></figure>
+  <p>Lihat <a href="https://github.com/notdoppi/QUIS-PBKK-C">kode sumber dan petunjuk menjalankan proyek</a> serta <a href="https://github.com/notdoppi/QUIS-PBKK-C/blob/215b43cb3b452ee3b324537e275b84cf2852ffcf/database/tiketin.sql">skrip database kelompok</a>.</p>
+  <h2>Kesimpulan</h2>
+  <p>Pengembangan pada pertemuan 15 menyambungkan halaman depan dengan proses pemesanan hingga validasi tiket di lokasi acara. Pembagian akses antara pelanggan, penyelenggara, admin, dan petugas memungkinkan setiap pengguna bekerja melalui halaman sesuai perannya.</p>
+</article>

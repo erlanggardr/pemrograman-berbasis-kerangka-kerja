@@ -1,0 +1,40 @@
+<article>
+  <h1>Pertemuan 13 – Membuat Hello World dengan Laravel</h1>
+  <p><strong>Erlangga Rizqi Dwi Raswanto</strong><br>5025241179 · PBKK C · 2026</p>
+
+  <h2>Tujuan praktikum</h2>
+  <p>Pada praktikum ini saya membuat lima halaman sederhana untuk memahami bagaimana Laravel menghubungkan URL dengan respons. Saya mencoba tiga cara, yaitu mengembalikan teks dari closure, memanggil method controller, dan menampilkan data dari controller melalui Blade.</p>
+
+  <h2>Persiapan dan pengerjaan</h2>
+  <ol>
+    <li>Saya membuat proyek Laravel 13 dengan Composer dan menjalankannya di komputer lokal menggunakan PHP 8.4.</li>
+    <li>Saya mendefinisikan rute di <code>routes/web.php</code>. Rute <code>/helo</code> dan <code>/halo</code> langsung mengembalikan teks dari closure.</li>
+    <li>Saya membuat <code>GreetingController</code>. Method <code>hello()</code> mengembalikan teks untuk <code>/hello</code>, sedangkan <code>reply()</code> mengirim teks sapaan ke view <code>greeting.blade.php</code>.</li>
+    <li>Saya membuat beranda Blade yang menautkan semua halaman latihan dan memberi tautan kembali dari halaman <code>/halo-juga</code>.</li>
+  </ol>
+
+  <h2>Hasil</h2>
+  <table>
+    <thead><tr><th scope="col">Rute</th><th scope="col">Cara kerja</th><th scope="col">Tampilan</th></tr></thead>
+    <tbody>
+      <tr><td><code>/</code></td><td>Route merender view Blade</td><td>Beranda berisi empat tautan latihan</td></tr>
+      <tr><td><code>/helo</code></td><td>Closure</td><td>Hello World</td></tr>
+      <tr><td><code>/hello</code></td><td>Method controller</td><td>Hello World</td></tr>
+      <tr><td><code>/halo</code></td><td>Closure</td><td>Halo, bro</td></tr>
+      <tr><td><code>/halo-juga</code></td><td>Controller meneruskan data ke Blade</td><td>Halo juga, bro</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Menjalankan di komputer lokal</h2>
+  <p>Dari folder proyek, pasang dependensi dengan <code>composer install</code>, salin <code>.env.example</code> ke <code>.env</code>, lalu jalankan <code>php artisan key:generate</code> dan <code>php artisan serve</code>. Praktikum ini memakai sapaan statis sehingga tidak memerlukan database.</p>
+
+  <h2>Tangkapan layar</h2>
+  <figure><img src="screenshots/01-beranda.png" alt="Beranda dengan empat tautan latihan" style="max-width:100%;height:auto"><figcaption>Beranda praktikum Laravel</figcaption></figure>
+  <figure><img src="screenshots/02-hello-closure.png" alt="Rute helo menampilkan Hello World" style="max-width:100%;height:auto"><figcaption>/helo menghasilkan teks dari closure</figcaption></figure>
+  <figure><img src="screenshots/03-hello-controller.png" alt="Rute hello menampilkan Hello World" style="max-width:100%;height:auto"><figcaption>/hello menghasilkan teks dari controller</figcaption></figure>
+  <figure><img src="screenshots/04-halo.png" alt="Rute halo menampilkan Halo, bro" style="max-width:100%;height:auto"><figcaption>/halo menghasilkan sapaan dari closure</figcaption></figure>
+  <figure><img src="screenshots/05-halo-blade.png" alt="Rute halo-juga menampilkan Halo juga, bro dalam layout Blade" style="max-width:100%;height:auto"><figcaption>/halo-juga merender data dari controller melalui Blade</figcaption></figure>
+  <p>Saya memeriksa kelima rute melalui server lokal. Semuanya mengembalikan HTTP 200 dan menampilkan hasil sesuai tabel.</p>
+  <h2>Kesimpulan</h2>
+  <p>Halaman <code>/helo</code> dan <code>/hello</code> menghasilkan teks yang sama dengan struktur kode berbeda. Closure cocok untuk respons singkat, sedangkan controller berguna saat logika perlu ditempatkan di kelas tersendiri. Pada <code>/halo-juga</code>, controller menyiapkan data dan Blade mengatur tampilannya.</p>
+</article>

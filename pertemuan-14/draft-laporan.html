@@ -1,0 +1,72 @@
+<article>
+  <h1>Pertemuan 14 – Landing Page Tiketin dengan CodeIgniter 4</h1>
+  <p><strong>Erlangga Rizqi Dwi Raswanto</strong> · 5025241179<br>Pemrograman Berbasis Kerangka Kerja · Kelas C · 2026</p>
+  <p><strong>Proyek kelompok</strong> bersama Dwinanda Rakhish Baley (5025241198) dan Mirza Rifai Dhiaurrahman (5025241205).</p>
+
+  <h2>Tujuan</h2>
+  <p>Pada pertemuan ini, kelompok kami membuat halaman depan Tiketin, platform pemesanan tiket acara. Halaman ini membantu pengunjung menemukan acara berdasarkan kata kunci atau kategori dan membuka detail acara yang diminati.</p>
+
+  <h2>Tampilan halaman depan</h2>
+  <ul>
+    <li>Bagian utama memperkenalkan Tiketin, menampilkan satu acara unggulan, serta menyediakan pencarian dan pilihan kategori.</li>
+    <li>Bagian acara populer dan acara terbaru menampilkan kartu yang berisi poster, judul, tanggal, lokasi, dan harga mulai. Pengunjung dapat membuka detail acara dari kartu tersebut.</li>
+    <li>Bagian Cara Pesan menjelaskan langkah memilih acara dan tiket, membayar, lalu menunjukkan kode QR pada saat masuk.</li>
+  </ul>
+
+  <h2>Implementasi</h2>
+  <p>Rute <code>/</code> di <code>app/Config/Routes.php</code> memanggil <code>HomeController::index</code>. Controller mengambil kategori serta daftar acara terbit dari model, lalu mengirim data ke <code>app/Views/home/index.php</code>. Pencarian mengarah ke katalog <code>/events</code>, dan kartu acara menautkan halaman detail berdasarkan slug.</p>
+
+  <h2>Alur pengunjung</h2>
+  <ol>
+    <li>Pengunjung membuka beranda dan melihat acara unggulan serta kategori yang tersedia.</li>
+    <li>Pengunjung bisa langsung membuka kartu acara atau memakai formulir Cari Tiket. Kata kunci dan pilihan kategori diteruskan ke katalog acara.</li>
+    <li>Di halaman detail, pengunjung dapat melihat informasi acara dan memilih tiket. Alur pemesanan setelah tahap ini dibahas dalam laporan pertemuan 15.</li>
+  </ol>
+
+  <h2>Pembagian tugas dalam kode</h2>
+  <table>
+    <thead><tr><th scope="col">Komponen</th><th scope="col">Fungsi</th></tr></thead>
+    <tbody>
+      <tr><td><code>Routes.php</code></td><td>Menghubungkan URL beranda, katalog, dan detail acara ke controller.</td></tr>
+      <tr><td><code>HomeController</code></td><td>Menyiapkan hingga tiga acara populer, enam acara terbaru, dan daftar kategori.</td></tr>
+      <tr><td><code>EventModel</code> dan <code>EventCategoryModel</code></td><td>Menyediakan data acara yang telah dipublikasikan serta kategori dan jumlah acaranya.</td></tr>
+      <tr><td><code>home/index.php</code></td><td>Menampilkan data sebagai kartu acara, pilihan kategori, dan panduan Cara Pesan.</td></tr>
+    </tbody>
+  </table>
+  <h2>Penjelasan kode landing page</h2>
+
+  <h3>1. Routing dari beranda ke katalog</h3>
+  <p>CodeIgniter membaca definisi di <code>app/Config/Routes.php</code>. Ketika pengunjung membuka beranda, permintaan GET diteruskan ke <code>HomeController::index()</code>. Permintaan ke <code>/events</code> menuju katalog, sementara segmen sesudah <code>/events/</code> diteruskan sebagai slug ke method <code>show()</code>. Slug dipakai untuk menemukan acara yang sesuai dengan alamat halaman.</p>
+  <pre><code>$routes-&gt;get(&#39;/&#39;, &#39;HomeController::index&#39;);
+$routes-&gt;get(&#39;events&#39;, &#39;EventController::index&#39;);
+$routes-&gt;get(&#39;events/(:segment)&#39;, &#39;EventController::show/$1&#39;);</code></pre>
+
+  <h3>2. Controller menyiapkan data beranda</h3>
+  <pre><code>$eventModel    = new EventModel();
+        $categoryModel = new EventCategoryModel();
+
+        $popularEvents = $eventModel-&gt;getPublishedEvents(null, null, &#39;popular&#39;, 3, false);
+        $latestEvents  = $eventModel-&gt;getPublishedEvents(null, null, &#39;latest&#39;, 6, false);
+        $categories    = $categoryModel-&gt;getWithEventCount();</code></pre>
+  <p><code>HomeController</code> meminta data kepada dua model. <code>EventModel</code> mengambil acara dengan status <code>published</code>. Pilihan <code>popular</code> mengurutkan acara berdasarkan tiket terjual dan membatasi hasil menjadi tiga kartu. Pilihan <code>latest</code> mengurutkan data berdasarkan waktu acara dibuat dan membatasi hasil menjadi enam. <code>EventCategoryModel</code> menyediakan kategori beserta jumlah acara. Controller meneruskan hasilnya ke <code>home/index</code> melalui variabel <code>popularEvents</code>, <code>latestEvents</code>, dan <code>categories</code>.</p>
+
+  <h3>3. View menghubungkan pilihan kategori dengan katalog</h3>
+  <pre><code>&lt;select name=&quot;category&quot; class=&quot;form-select text-secondary&quot;&gt;
+                                &lt;option value=&quot;&quot;&gt;Semua Kategori&lt;/option&gt;
+                                &lt;?php foreach ($categories as $cat): ?&gt;
+                                    &lt;option value=&quot;&lt;?= $cat[&#39;id&#39;] ?&gt;&quot;&gt;&lt;?= esc($cat[&#39;category_name&#39;]) ?&gt;&lt;/option&gt;
+                                &lt;?php endforeach; ?&gt;
+                            &lt;/select&gt;</code></pre>
+  <p>Dropdown dibangun dari setiap kategori yang diterima view. Nilai yang dikirim adalah ID kategori, sedangkan pengunjung membaca nama kategorinya. <code>esc()</code> melakukan escaping pada nama sebelum dirender ke HTML. Form memakai metode GET sehingga kata kunci <code>q</code> dan ID <code>category</code> muncul di URL katalog. <code>EventController::index()</code> membaca kedua nilai tersebut, meneruskannya ke model, lalu menampilkan hasil di <code>events/index</code>. Jika pengguna tidak memilih kategori, pencarian tidak dibatasi pada satu kategori.</p>
+
+  <p>Alur lengkapnya adalah browser → route → controller → model → view. Pemisahan ini membuat perubahan seperti menambah kategori atau memperbarui poster dapat muncul dari data yang diberikan ke view.</p>
+  <h2>Dokumentasi tampilan</h2>
+  <figure><img src="https://raw.githubusercontent.com/notdoppi/QUIS-PBKK-C/215b43cb3b452ee3b324537e275b84cf2852ffcf/gambar/Screenshot%202026-12-09%20171544.png" alt="Bagian utama Tiketin dengan pencarian dan pilihan kategori" style="max-width:100%;height:auto"><figcaption>Bagian utama halaman depan Tiketin.</figcaption></figure>
+  <figure><img src="https://raw.githubusercontent.com/notdoppi/QUIS-PBKK-C/215b43cb3b452ee3b324537e275b84cf2852ffcf/gambar/Screenshot%202026-12-09%20171555.png" alt="Tiga kartu acara populer dengan tanggal, harga, dan sisa tiket" style="max-width:100%;height:auto"><figcaption>Daftar acara populer dan akses ke katalog.</figcaption></figure>
+
+  <figure><img src="https://raw.githubusercontent.com/notdoppi/QUIS-PBKK-C/215b43cb3b452ee3b324537e275b84cf2852ffcf/gambar/Screenshot%202026-12-09%20171608.png" alt="Bagian acara terbaru menampilkan enam kartu dengan poster, tanggal, harga dan tautan detail" style="max-width:100%;height:auto"><figcaption>Bagian acara terbaru mengarahkan pengunjung ke detail acara atau katalog lengkap.</figcaption></figure>
+
+  <h2>Kesimpulan</h2>
+  <p>Halaman depan memperkenalkan layanan Tiketin dan memberi pengunjung jalur menuju acara yang diminati, baik melalui pencarian, kategori, maupun kartu rekomendasi. Pemisahan model, controller, dan view memungkinkan daftar acara diperbarui dari data aplikasi dengan tetap memakai tampilan yang sama.</p>
+  <p>Kode sumber dan dokumentasi proyek tersedia di <a href="https://github.com/notdoppi/QUIS-PBKK-C">GitHub Tiketin kelompok</a>.</p>
+</article>
