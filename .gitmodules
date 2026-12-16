@@ -1,3 +1,6 @@
 [submodule "pertemuan-14/tiketin"]
 	path = pertemuan-14/tiketin
 	url = https://github.com/notdoppi/QUIS-PBKK-C.git
+[submodule "pertemuan-15/tiketin"]
+	path = pertemuan-15/tiketin
+	url = https://github.com/notdoppi/QUIS-PBKK-C.git

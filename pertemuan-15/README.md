@@ -6,4 +6,4 @@
 
 Salin isi draf ke mode HTML editor blog. Gambar ditautkan ke versi repositori yang dirujuk dalam laporan.
 
-Kode aplikasi pertemuan 15 ada di [submodule Tiketin](../pertemuan-14/tiketin) yang juga dipakai untuk pertemuan 14. Dari root repositori, jalankan `git submodule update --init -- pertemuan-14/tiketin` untuk mengambil versi yang dirujuk dalam laporan.
+Kode aplikasi pertemuan 15 ada di [submodule Tiketin](tiketin), dengan versi yang sama seperti pertemuan 14. Dari root repositori, jalankan `git submodule update --init -- pertemuan-15/tiketin` untuk mengambil versi yang dirujuk dalam laporan.
